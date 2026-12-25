@@ -81,7 +81,7 @@ export const ProblemSchema = z.object({
   jurisdictionId: z.string().uuid().optional(),
   authorityNotifiedAt: z.date().optional(),
   resolvedAt: z.date().optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
 });

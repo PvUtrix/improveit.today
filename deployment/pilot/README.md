@@ -6,7 +6,7 @@ The pilot leaves out photo storage, bots, payments, bidding, the globe, and auth
 
 ## Local use
 
-Install Docker with Compose v2, Node.js, npm and OpenSSL. Start Docker, then run the following from the repository root.
+Install Docker with Compose v2 or later, Node.js 20+, npm and OpenSSL. Start Docker, then run the following from the repository root.
 
 ```sh
 npm run pilot

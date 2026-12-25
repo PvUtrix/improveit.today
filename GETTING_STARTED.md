@@ -4,7 +4,7 @@ This guide will help you set up the development environment and get the platform
 
 ## Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 20+ and npm (the pilot image uses Node.js 22)
 - Docker and Docker Compose
 - Git
 
@@ -13,7 +13,7 @@ This guide will help you set up the development environment and get the platform
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourorg/improveit.today.git
+git clone https://github.com/PvUtrix/improveit.today.git
 cd improveit.today
 ```
 
