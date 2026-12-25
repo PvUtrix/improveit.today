@@ -1,3 +1,6 @@
+import { pilot } from '../lib/features';
+import SignInPrompt from '../components/SignInPrompt';
+import { LocationPicker } from '../components/StreetMap';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
@@ -52,8 +55,7 @@ function ReportProblem() {
     }
   };
 
-  const removePhoto = (id: string) =>
-    setPhotos((prev) => prev.filter((p) => p.id !== id));
+  const removePhoto = (id: string) => setPhotos((prev) => prev.filter((p) => p.id !== id));
 
   const useMyLocation = () => {
     setGeoError(null);
@@ -80,33 +82,39 @@ function ReportProblem() {
     return (
       <div className="detail-page">
         <h1>Report a Problem</h1>
-        <p className="muted">Sign in to report a problem in your community.</p>
+        <p className="muted">Sign in or create an account to report a problem in your community.</p>
+        <div style={{ marginTop: 20 }}>
+          <SignInPrompt>Sign in or register</SignInPrompt>
+        </div>
       </div>
     );
   }
 
-  const hasLocation = lat !== '' && lng !== '';
-  const canSubmit =
-    title.trim().length >= 3 && description.trim().length >= 3 && hasLocation;
+  const hasLocation =
+    lat.trim() !== '' &&
+    lng.trim() !== '' &&
+    Math.abs(Number(lat)) <= 90 &&
+    Math.abs(Number(lng)) <= 180;
+  const canSubmit = title.trim().length >= 3 && description.trim().length >= 3 && hasLocation;
 
   return (
     <div className="detail-page">
       <h1>📢 Report a Problem</h1>
       <p className="muted" style={{ marginBottom: 20 }}>
-        Spotted something that needs fixing? Report it in seconds.
+        Other members can see your report and the exact pin. Choose the location of the issue and
+        leave out private details.
       </p>
 
       <form
         className="report-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (canSubmit) mutation.mutate();
+          if (canSubmit && !uploading && !mutation.isPending) mutation.mutate();
         }}
       >
         <label className="field">
           <span>Title</span>
           <input
-            
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Large pothole on Main St"
@@ -127,11 +135,7 @@ function ReportProblem() {
 
         <label className="field">
           <span>Category</span>
-          <select
-            className="select"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
+          <select className="select" value={category} onChange={(e) => setCategory(e.target.value)}>
             {PROBLEM_CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
@@ -141,7 +145,15 @@ function ReportProblem() {
         </label>
 
         <div className="field">
-          <span>Location</span>
+          <span>Location · Tap the map to place a pin</span>
+          <LocationPicker
+            point={hasLocation ? [Number(lat), Number(lng)] : null}
+            onPick={(latitude, longitude) => {
+              setLat(latitude.toFixed(6));
+              setLng(longitude.toFixed(6));
+              setGeoError(null);
+            }}
+          />
           <div className="location-row">
             <button
               type="button"
@@ -159,16 +171,16 @@ function ReportProblem() {
           </div>
           <div className="latlng-row">
             <input
-              
               value={lat}
               onChange={(e) => setLat(e.target.value)}
+              aria-label="Latitude"
               placeholder="Latitude"
               inputMode="decimal"
             />
             <input
-              
               value={lng}
               onChange={(e) => setLng(e.target.value)}
+              aria-label="Longitude"
               placeholder="Longitude"
               inputMode="decimal"
             />
@@ -179,51 +191,50 @@ function ReportProblem() {
         <label className="field">
           <span>Address (optional)</span>
           <input
-            
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Nearest street address or landmark"
           />
         </label>
 
-        <div className="field">
-          <span>Photos (optional)</span>
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="file-input"
-            disabled={uploading}
-            onChange={(e) => {
-              handlePhotos(e.target.files);
-              e.target.value = ''; // allow re-selecting the same file
-            }}
-          />
-          {uploading && <div className="muted">Uploading…</div>}
-          {uploadError && <div className="form-error">{uploadError}</div>}
-          {photos.length > 0 && (
-            <div className="photo-grid">
-              {photos.map((p) => (
-                <div key={p.id} className="photo-thumb">
-                  <img src={p.thumbnailUrl || p.url} alt="attached" />
-                  <button
-                    type="button"
-                    className="photo-remove"
-                    aria-label="Remove photo"
-                    onClick={() => removePhoto(p.id)}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {!pilot && (
+          <div className="field">
+            <span>Photos (optional)</span>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="file-input"
+              disabled={uploading}
+              onChange={(e) => {
+                handlePhotos(e.target.files);
+                e.target.value = ''; // allow re-selecting the same file
+              }}
+            />
+            {uploading && <div className="muted">Uploading…</div>}
+            {uploadError && <div className="form-error">{uploadError}</div>}
+            {photos.length > 0 && (
+              <div className="photo-grid">
+                {photos.map((p) => (
+                  <div key={p.id} className="photo-thumb">
+                    <img src={p.thumbnailUrl || p.url} alt="attached" />
+                    <button
+                      type="button"
+                      className="photo-remove"
+                      aria-label="Remove photo"
+                      onClick={() => removePhoto(p.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {mutation.isError && (
-          <div className="form-error">
-            Could not submit the report. Please try again.
-          </div>
+          <div className="form-error">Could not submit the report. Please try again.</div>
         )}
 
         <button

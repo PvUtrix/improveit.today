@@ -9,6 +9,9 @@
     "interfaces/*"
   ],
   "scripts": {
+    "pilot": "sh scripts/pilot.sh up --build --wait",
+    "pilot:stop": "sh scripts/pilot.sh stop",
+    "pilot:test": "node tests/e2e/pilot.mjs",
     "dev": "turbo run dev --parallel",
     "dev:api-gateway": "turbo run dev --filter=api-gateway",
     "dev:user-service": "turbo run dev --filter=user-service",

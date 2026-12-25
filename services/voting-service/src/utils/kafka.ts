@@ -19,6 +19,7 @@ async function connectProducer() {
 }
 
 export async function publishEvent(event: { type: string; data: any }) {
+  if (process.env.DISABLE_KAFKA === 'true') return;
   try {
     await connectProducer();
 

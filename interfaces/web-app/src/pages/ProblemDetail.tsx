@@ -1,4 +1,6 @@
-import { useParams } from 'react-router-dom';
+import { pilot } from '../lib/features';
+import SignInPrompt from '../components/SignInPrompt';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { problemsApi, votesApi } from '../lib/api';
 import { useAuth } from '../store/auth';
@@ -12,12 +14,14 @@ function ProblemDetail() {
   const qc = useQueryClient();
 
   const { data: problem, isLoading } = useQuery({
-    queryKey: ['problem', problemId],
+    queryKey: ['problem', problemId, user?.id],
+    enabled: !!user,
     queryFn: () => problemsApi.get(problemId),
   });
 
   const { data: stats } = useQuery({
     queryKey: ['votes', problemId],
+    enabled: !!user,
     queryFn: () => votesApi.getStats(problemId),
   });
 
@@ -28,6 +32,15 @@ function ProblemDetail() {
   });
 
   const hasUpvoted = myVote?.vote_type === 'upvote';
+
+  const statusChange = useMutation({
+    mutationFn: () =>
+      problemsApi.setStatus(problemId, problem?.status === 'resolved' ? 'reopened' : 'resolved'),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['problem', problemId] });
+      qc.invalidateQueries({ queryKey: ['problems'] });
+    },
+  });
 
   const vote = useMutation({
     mutationFn: () =>
@@ -40,6 +53,13 @@ function ProblemDetail() {
     },
   });
 
+  if (!user) {
+    return (
+      <div className="detail-page">
+        <SignInPrompt>Sign in to see this report</SignInPrompt>
+      </div>
+    );
+  }
   if (isLoading) {
     return <div className="detail-page">Loading…</div>;
   }
@@ -54,9 +74,7 @@ function ProblemDetail() {
       <h1>{problem.title}</h1>
 
       <div className="detail-meta">
-        <span>
-          📍 {problem.address || `${problem.latitude}, ${problem.longitude}`}
-        </span>
+        <span>📍 {problem.address || `${problem.latitude}, ${problem.longitude}`}</span>
         <span>•</span>
         <span>🏷️ {problem.category}</span>
         <span>•</span>
@@ -75,21 +93,39 @@ function ProblemDetail() {
         </div>
       )}
 
+      {vote.isError && <p className="form-error">Could not update your vote. Try again.</p>}
+      {statusChange.isError && (
+        <p className="form-error">Could not change the status. Try again.</p>
+      )}
       <div className="detail-actions">
         <button
           className={`button ${hasUpvoted ? '' : 'button-secondary'}`}
-          disabled={!user || vote.isPending}
+          disabled={vote.isPending}
           onClick={() => vote.mutate()}
-          title={user ? '' : 'Sign in to vote'}
         >
           ⬆️ {hasUpvoted ? 'Upvoted' : 'Upvote'} · {upvotes}
         </button>
+        {pilot && problem.user_id === user.id && (
+          <button
+            type="button"
+            className="button"
+            disabled={statusChange.isPending}
+            onClick={() => statusChange.mutate()}
+          >
+            {problem.status === 'resolved' ? 'Reopen report' : 'Mark as resolved'}
+          </button>
+        )}
+        <Link to="/map" className="button button-secondary">
+          View map
+        </Link>
       </div>
 
-      <div className="detail-panels">
-        <FundingPanel problemId={problemId} />
-        <BidsPanel problemId={problemId} problemStatus={problem.status} />
-      </div>
+      {!pilot && (
+        <div className="detail-panels">
+          <FundingPanel problemId={problemId} />
+          <BidsPanel problemId={problemId} problemStatus={problem.status} />
+        </div>
+      )}
     </div>
   );
 }

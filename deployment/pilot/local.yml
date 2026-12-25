@@ -1,0 +1,9 @@
+# Local override for docker-compose.pilot.yml. Keep all other ports private.
+services:
+  api-gateway:
+    environment:
+      TRUST_PROXY_HOPS: "1"
+      CORS_ORIGIN: http://127.0.0.1:18870
+  web-app:
+    ports:
+      - "127.0.0.1:18870:80"

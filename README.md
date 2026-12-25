@@ -4,6 +4,10 @@
 
 ---
 
+## Run the web pilot
+
+Run `npm run pilot` with Docker running, then open [the local app](http://127.0.0.1:18870). Register to report a problem on the map, vote, and mark your own report resolved. See the [pilot guide](deployment/pilot/README.md) for setup, tests, supported features, and Coolify deployment.
+
 ## 🎯 Mission
 
 Enable anyone, anywhere to improve their environment by:

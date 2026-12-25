@@ -21,9 +21,11 @@ router.post('/register', async (req, res) => {
     const { email, username, password } = req.body;
 
     // Validation
-    if (!email || !username || !password) {
+    if (typeof email !== 'string' || email.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        || typeof username !== 'string' || !username.trim() || username.length > 50
+        || typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) {
       return res.status(400).json(
-        errorResponse('VALIDATION_ERROR', 'Missing required fields')
+        errorResponse('VALIDATION_ERROR', 'Enter a valid email, a username and a password of at least 8 characters (up to 72 bytes).')
       );
     }
 
@@ -64,7 +66,7 @@ router.post('/register', async (req, res) => {
       [user.id]
     );
 
-    logger.info(`User registered: ${email}`);
+    logger.info(`User registered: ${user.id}`);
 
     const tokens = await issueTokens(user, sessionMeta(req));
 
@@ -122,7 +124,7 @@ router.post('/login', async (req, res) => {
       sessionMeta(req)
     );
 
-    logger.info(`User logged in: ${email}`);
+    logger.info(`User logged in: ${user.id}`);
 
     return res.json(successResponse({
       user: {

@@ -1,41 +1,16 @@
-# syntax=docker/dockerfile:1
-# Web app (Vite SPA) — built in the monorepo, served by nginx.
-# The build context is the REPO ROOT (see docker-compose.coolify.yml / Coolify
-# "Base Directory = /"), because the app depends on the @improveit/common
-# workspace and the root lockfile.
-
-# ---- build stage ----------------------------------------------------------
-FROM node:18-alpine AS builder
-
+FROM node:22-bookworm-slim AS builder
 WORKDIR /app
-
-# Vite inlines env vars prefixed with VITE_ at BUILD time, so the Mapbox token
-# must be present here, not at runtime. Passed via docker build-arg / compose
-# build.args. Empty is allowed (the map simply won't render without a token).
+COPY package.json package-lock.json tsconfig.json ./
+COPY packages/common/package.json packages/common/
+COPY interfaces/web-app/package.json interfaces/web-app/
+RUN npm ci --no-audit --no-fund
+COPY packages/common packages/common
+COPY interfaces/web-app interfaces/web-app
+ARG VITE_PILOT=false
 ARG VITE_MAPBOX_TOKEN=""
-ENV VITE_MAPBOX_TOKEN=$VITE_MAPBOX_TOKEN
+RUN npm run build -w @improveit/common && npm run build -w @improveit/web-app
 
-# Root manifests + only the workspaces this build needs. The workspace globs
-# (packages/*, interfaces/*) match only what's copied, so npm install is happy
-# without the other services present.
-COPY package.json package-lock.json turbo.json ./
-COPY packages ./packages
-COPY interfaces/web-app ./interfaces/web-app
-
-RUN npm install
-
-# turbo builds @improveit/common first (build dependency), then the web app.
-RUN npx turbo run build --filter=web-app
-
-# ---- runtime stage --------------------------------------------------------
-FROM nginx:1.27-alpine
-
-# SPA + /api reverse-proxy config.
+FROM nginx:stable-alpine
 COPY interfaces/web-app/nginx.conf /etc/nginx/conf.d/default.conf
-
-# Static build output.
 COPY --from=builder /app/interfaces/web-app/dist /usr/share/nginx/html
-
 EXPOSE 80
-
-# nginx runs in the foreground by default via its base image CMD.

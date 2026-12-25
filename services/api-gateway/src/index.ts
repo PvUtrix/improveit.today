@@ -21,6 +21,11 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.API_GATEWAY_PORT || 8000;
+// Only set this when the gateway can be reached exclusively via the
+// specified number of reverse proxies (Traefik + nginx in Coolify).
+if (process.env.TRUST_PROXY_HOPS) {
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
+}
 
 // Security middleware
 app.use(helmet());
@@ -212,7 +217,7 @@ const publicRoutes = [
 ];
 
 app.use((req, res, next) => {
-  const isPublicRoute = publicRoutes.some(route => req.path.startsWith(route));
+  const isPublicRoute = publicRoutes.includes(req.path);
   if (!isPublicRoute) {
     return authMiddleware(req, res, next);
   }
@@ -243,6 +248,7 @@ services.forEach(({ path, target, rewriteTo }) => {
         proxyReq.removeHeader('x-user-id');
         proxyReq.removeHeader('x-user-role');
         proxyReq.removeHeader('x-user-email');
+        proxyReq.setHeader('x-forwarded-for', (req as express.Request).ip || '');
         const user = (req as express.Request).user;
         if (user) {
           proxyReq.setHeader('x-user-id', user.userId);

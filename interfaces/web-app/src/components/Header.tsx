@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../store/auth';
+import { pilot } from '../lib/features';
 import AuthModal from './AuthModal';
 
 function Header() {
@@ -26,9 +27,9 @@ function Header() {
       </button>
       <nav className={menuOpen ? 'open' : ''} onClick={() => setMenuOpen(false)}>
         <NavLink to="/map">Map</NavLink>
-        <NavLink to="/globe">Globe</NavLink>
+        {!pilot && <NavLink to="/globe">Globe</NavLink>}
         <NavLink to="/report">Report</NavLink>
-        <NavLink to="/dashboard">Authorities</NavLink>
+        {!pilot && <NavLink to="/dashboard">Authorities</NavLink>}
         {user ? (
           <span className="user-chip">
             <span title={user.email}>👤 {user.username}</span>

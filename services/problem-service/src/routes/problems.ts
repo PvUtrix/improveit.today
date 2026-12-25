@@ -14,10 +14,15 @@ router.post('/', async (req, res) => {
     // (direct internal calls in dev).
     const userId = getAuthUser(req)?.userId ?? req.body.userId;
 
-    if (!userId || !title || !description || !latitude || !longitude || !category) {
+    if (!userId || !title || !description || !category ||
+        !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+        !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
       return res.status(400).json(
-        errorResponse('VALIDATION_ERROR', 'Missing required fields')
+        errorResponse('VALIDATION_ERROR', 'Missing fields or invalid location')
       );
+    }
+    if (process.env.DISABLE_MEDIA === 'true' && mediaUrls?.length) {
+      return res.status(400).json(errorResponse('VALIDATION_ERROR', 'Photos are disabled'));
     }
 
     // Create problem with PostGIS point

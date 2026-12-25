@@ -28,7 +28,7 @@ function AuthModal({ onClose }: AuthModalProps) {
     } catch (err: any) {
       setError(
         err?.response?.data?.error?.message ||
-          'Something went wrong. Is the backend running?'
+          'Unable to connect. Please try again.'
       );
     } finally {
       setBusy(false);
@@ -62,6 +62,7 @@ function AuthModal({ onClose }: AuthModalProps) {
               <span>Username</span>
               <input
                 type="text"
+                maxLength={50}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -73,6 +74,9 @@ function AuthModal({ onClose }: AuthModalProps) {
             <span>Password</span>
             <input
               type="password"
+              minLength={mode === 'register' ? 8 : undefined}
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              placeholder={mode === 'register' ? 'At least 8 characters' : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required

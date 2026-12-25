@@ -1,5 +1,9 @@
 # Deploying ImproveIt.Today to Production (Coolify)
 
+For the reporting and voting pilot, use the [seven-container deployment](deployment/pilot/README.md) with `docker-compose.pilot.yml`. It needs no payment, Mapbox or messaging credentials.
+
+## Full stack reference
+
 This is the runbook for deploying the whole platform as a **single Coolify
 Docker Compose resource**. Everything runs on one internal Docker network;
 only the web app is exposed to the internet.
@@ -61,7 +65,7 @@ Must-set before first deploy:
 - `S3_ACCESS_KEY`, `S3_SECRET_KEY` (these are the MinIO root creds **and** the
   media-service client — they must match)
 - `CORS_ORIGIN=https://improveit.today`
-- `VITE_MAPBOX_TOKEN` (build-time — the map is blank without it)
+- Optional `VITE_MAPBOX_TOKEN` to use Mapbox in place of the default OpenStreetMap view
 - Provider keys as you enable features: `STRIPE_SECRET_KEY`, `SENDGRID_*`,
   `TWILIO_*`, `TELEGRAM_BOT_TOKEN`
 

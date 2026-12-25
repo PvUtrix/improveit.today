@@ -56,6 +56,7 @@ async function unwrap<T>(p: Promise<{ data: { data: T } }>): Promise<T> {
 // ---- Problems ----
 export interface Problem {
   id: string;
+  user_id?: string;
   title: string;
   description: string;
   latitude: number;
@@ -83,6 +84,8 @@ export const problemsApi = {
   list: () => unwrap<Problem[]>(api.get('/api/problems')),
   create: (input: CreateProblemInput) =>
     unwrap<Problem>(api.post('/api/problems', input)),
+  setStatus: (id: string, status: 'resolved' | 'reopened') =>
+    unwrap<Problem>(api.patch(`/api/problems/${id}`, { status })),
 };
 
 // ---- Media ----

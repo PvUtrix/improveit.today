@@ -26,7 +26,10 @@ router.get('/:id', async (req, res) => {
       );
     }
 
-    return res.json(successResponse(result.rows[0]));
+    const profile = result.rows[0];
+    const viewer = getAuthUser(req);
+    if (!viewer || !canActOn(viewer, id, ['admin'])) delete profile.email;
+    return res.json(successResponse(profile));
   } catch (error) {
     return res.status(500).json(
       errorResponse('INTERNAL_ERROR', 'Failed to fetch user')
